@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_aw_uc4" model="ir.ui.view">
+        <field name="name">purchase.order.form.aw.uc4</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Import &amp; Customs Tracking" name="aw_customs_tracking">
+                    <group>
+                        <group string="Vessel &amp; Container">
+                            <field name="aw_import_ref"/>
+                            <field name="aw_vessel_name"/>
+                            <field name="aw_bl_number"/>
+                            <field name="aw_container_no"/>
+                            <field name="aw_port_eta"/>
+                            <field name="aw_store_ets"/>
+                        </group>
+
+                        <group string="Customs &amp; Permits">
+                            <field name="aw_tradenet_boe"/>
+                            <field name="aw_maccs_release"/>
+                            <field name="aw_env_permit_expiry"/>
+                            <field name="aw_product_class"/>
+                            <field name="aw_peak_season"/>
+                            <field name="aw_forecast_note"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
