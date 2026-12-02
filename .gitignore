@@ -1,0 +1,15 @@
+# Secrets and local configuration
+.env
+config/odoo.conf
+
+# Confidential client data and backups
+client_data/
+backups/
+
+# Python and system clutter
+__pycache__/
+*.pyc
+.DS_Store
+
+# Playwright MCP temporary snapshots
+.playwright-mcp/
