@@ -1,11 +1,13 @@
 {
     'name': 'AW Mauritius - UC2 Commercial Order-to-Cash',
-    'version': '18.0.1.0.0',
+    'version': '18.0.2.0.0',
     'category': 'Sales',
-    'summary': '16% Gross Margin Guardrail, BDM Hold Approval, Mandatory Peer Review & Credit Block',
-    'depends': ['sale_management', 'sale_margin', 'account'],
+    'summary': '16% Gross Margin Guardrail, BDM Hold Approval, Mandatory Peer Review & Credit/Delivery Hold',
+    'depends': ['sale_management', 'sale_margin', 'account', 'stock', 'sale_stock'],
     'data': [
+        'security/uc2_security.xml',
         'views/sale_order_views.xml',
+        'views/stock_picking_views.xml',
     ],
     'installable': True,
     'application': False,
