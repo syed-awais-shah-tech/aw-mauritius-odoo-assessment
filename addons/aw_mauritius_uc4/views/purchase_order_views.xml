@@ -5,6 +5,35 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_check_env_permit_expiry"
+                        string="Check Permit Expiry"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="not aw_env_permit_expiry or aw_permit_status == 'valid'"/>
+            </xpath>
+
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger"
+                     role="alert"
+                     invisible="aw_permit_status != 'expired'">
+                    <strong>ENVIRONMENTAL PERMIT EXPIRED:</strong>
+                    Permit expired on <field name="aw_env_permit_expiry" readonly="1" class="oe_inline"/>.
+                    Renewal required prior to customs clearance.
+                </div>
+                <div class="alert alert-warning"
+                     role="alert"
+                     invisible="aw_permit_status != 'expiring_soon'">
+                    <strong>ENVIRONMENTAL PERMIT EXPIRING SOON:</strong>
+                    Permit expires on <field name="aw_env_permit_expiry" readonly="1" class="oe_inline"/> (within 30 days).
+                </div>
+            </xpath>
+
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="after">
+                <field name="aw_internal_sku" optional="show"/>
+                <field name="aw_supplier_code" optional="show"/>
+            </xpath>
+
             <xpath expr="//notebook" position="inside">
                 <page string="Import &amp; Customs Tracking" name="aw_customs_tracking">
                     <group>
@@ -13,20 +42,57 @@
                             <field name="aw_vessel_name"/>
                             <field name="aw_bl_number"/>
                             <field name="aw_container_no"/>
+                            <field name="aw_seal_number"/>
                             <field name="aw_port_eta"/>
                             <field name="aw_store_ets"/>
                         </group>
 
-                        <group string="Customs &amp; Permits">
+                        <group string="Customs, Permits &amp; Forecasting">
                             <field name="aw_tradenet_boe"/>
                             <field name="aw_maccs_release"/>
                             <field name="aw_env_permit_expiry"/>
+                            <field name="aw_permit_status" widget="badge"
+                                   decoration-danger="aw_permit_status == 'expired'"
+                                   decoration-warning="aw_permit_status == 'expiring_soon'"
+                                   decoration-info="aw_permit_status == 'missing'"
+                                   decoration-success="aw_permit_status == 'valid'"/>
+                            <field name="aw_customs_pending_note"/>
                             <field name="aw_product_class"/>
                             <field name="aw_peak_season"/>
+                            <field name="aw_buffer_days"/>
+                            <field name="aw_seasonal_multiplier"/>
                             <field name="aw_forecast_note"/>
                         </group>
                     </group>
                 </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_kpis_tree_aw_uc4" model="ir.ui.view">
+        <field name="name">purchase.order.kpis.tree.aw.uc4</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="aw_import_ref" optional="show"/>
+                <field name="aw_container_no" optional="show"/>
+                <field name="aw_bl_number" optional="hide"/>
+                <field name="aw_port_eta" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_filter_aw_uc4" model="ir.ui.view">
+        <field name="name">purchase.order.filter.aw.uc4</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="aw_import_ref"/>
+                <field name="aw_container_no"/>
+                <field name="aw_bl_number"/>
+                <field name="aw_vessel_name"/>
             </xpath>
         </field>
     </record>

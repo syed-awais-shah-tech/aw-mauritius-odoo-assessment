@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_aw_import_forecast_purchase_user,aw.import.forecast purchase user,model_aw_import_forecast,purchase.group_purchase_user,1,1,1,1
+access_aw_import_forecast_purchase_manager,aw.import.forecast purchase manager,model_aw_import_forecast,purchase.group_purchase_manager,1,1,1,1

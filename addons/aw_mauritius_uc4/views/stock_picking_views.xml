@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_aw_uc4_qc" model="ir.ui.view">
+        <field name="name">stock.picking.form.aw.uc4.qc</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Receiving &amp; Quality Checklist"
+                      name="aw_receiving_qc"
+                      invisible="picking_type_code != 'incoming'">
+                    <div class="alert alert-info" role="alert">
+                        <strong>Receiving &amp; Quality Criteria:</strong>
+                        Record shipment identity, arrival condition, counts, product identity, measurements, defects/photos (in Chatter), and storage disposition.
+                    </div>
+                    <group>
+                        <group string="Identity, Condition &amp; Counts">
+                            <field name="aw_qc_shipment_identity"/>
+                            <field name="aw_qc_arrival_condition"/>
+                            <field name="aw_qc_quantity_match"/>
+                            <field name="aw_qc_product_identity"/>
+                        </group>
+                        <group string="Measurements, Defects &amp; Storage">
+                            <field name="aw_qc_measurements_result"/>
+                            <field name="aw_qc_measurements_note"/>
+                            <field name="aw_qc_storage_disposition"/>
+                            <field name="aw_qc_defects_note"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
