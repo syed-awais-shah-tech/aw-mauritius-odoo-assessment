@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import api, fields, models
 
 
 class AwImportForecast(models.Model):
@@ -12,6 +12,12 @@ class AwImportForecast(models.Model):
         string='Reference',
         compute='_compute_name',
         store=True,
+    )
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company,
+        index=True,
     )
     product_id = fields.Many2one(
         'product.product',
@@ -138,13 +144,15 @@ class AwImportForecast(models.Model):
             rec.name = (
                 f"Forecast: {rec.product_id.display_name}"
                 if rec.product_id
-                else _("New Import Forecast")
+                else self.env._("New Import Forecast")
             )
 
-    @api.depends('product_id')
+    @api.depends('product_id', 'company_id')
     def _compute_supplier_defaults(self):
         for rec in self:
-            seller = rec.product_id.seller_ids[:1]
+            seller = rec.product_id.seller_ids.filtered(
+                lambda s: not s.company_id or s.company_id == rec.company_id
+            )[:1]
             rec.supplier_id = seller.partner_id if seller else False
 
     @api.depends(
@@ -154,6 +162,7 @@ class AwImportForecast(models.Model):
         'lead_time_source',
         'product_class',
         'peak_season',
+        'company_id',
         'product_id.qty_available',
         'product_id.incoming_qty',
         'next_vessel_eta',
@@ -164,8 +173,9 @@ class AwImportForecast(models.Model):
             mult = 1.3 if rec.peak_season else 1.0
             cover_days = max(0, rec.supplier_lead_time) + buf
             gross = max(0.0, rec.avg_daily_demand) * cover_days * mult
-            avail = rec.product_id.qty_available if rec.product_id else 0.0
-            incoming = rec.product_id.incoming_qty if rec.product_id else 0.0
+            product = rec.product_id.with_company(rec.company_id) if rec.product_id else False
+            avail = product.qty_available if product else 0.0
+            incoming = product.incoming_qty if product else 0.0
             reorder = max(0.0, gross - avail - incoming)
 
             rec.buffer_days = buf

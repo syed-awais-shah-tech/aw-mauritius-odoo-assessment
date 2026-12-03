@@ -46,8 +46,12 @@
 
         <xpath expr="//td[@id='product']" position="replace">
             <td id="product" class="text-start">
-                <span t-out="line.aw_supplier_product_name or line.name"/>
+                <span t-out="line.aw_supplier_product_name or line.label or line.name"/>
             </td>
+        </xpath>
+
+        <xpath expr="//td[@id='section']" position="attributes">
+            <attribute name="colspan">6</attribute>
         </xpath>
     </template>
 </odoo>

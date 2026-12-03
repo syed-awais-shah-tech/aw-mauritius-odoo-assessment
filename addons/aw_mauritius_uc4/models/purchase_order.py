@@ -1,7 +1,7 @@
 from datetime import timedelta
 from markupsafe import Markup, escape
 
-from odoo import api, fields, models, _
+from odoo import api, fields, models
 
 
 class PurchaseOrder(models.Model):
@@ -86,9 +86,9 @@ class PurchaseOrder(models.Model):
             if not rec.aw_env_permit_expiry:
                 missing.append('Env. Permit Expiry')
             rec.aw_customs_pending_note = (
-                _("Pending client documents: %s") % ', '.join(missing)
+                self.env._("Pending client documents: %s") % ', '.join(missing)
                 if missing
-                else _("All customs & permit references recorded.")
+                else self.env._("All customs & permit references recorded.")
             )
 
     @api.depends('aw_product_class', 'aw_peak_season')
@@ -105,10 +105,10 @@ class PurchaseOrder(models.Model):
             anchor = rec.aw_port_eta or (rec.date_planned.date() if rec.date_planned else False)
             if anchor:
                 cover_until = anchor + timedelta(days=buf)
-                date_part = _("Anchor %s + %sd buffer -> cover through %s") % (anchor, buf, cover_until)
+                date_part = self.env._("Anchor %s + %sd buffer -> cover through %s") % (anchor, buf, cover_until)
             else:
-                date_part = _("%sd safety buffer") % buf
-            rec.aw_forecast_note = _("%s | Seasonal factor: %.1fx") % (date_part, mult)
+                date_part = self.env._("%sd safety buffer") % buf
+            rec.aw_forecast_note = self.env._("%s | Seasonal factor: %.1fx") % (date_part, mult)
 
     def action_check_env_permit_expiry(self):
         """Evaluate environmental permit expiry and schedule a reminder activity when due."""
@@ -123,34 +123,35 @@ class PurchaseOrder(models.Model):
                 continue
 
             is_expired = rec.aw_env_permit_expiry < today
-            status_label = _('EXPIRED') if is_expired else _('EXPIRING SOON')
-            summary = _('Env. Permit %s (%s)') % (status_label, rec.aw_env_permit_expiry)
+            status_label = self.env._('EXPIRED') if is_expired else self.env._('EXPIRING SOON')
+            summary = self.env._('Env. Permit %s (%s)') % (status_label, rec.aw_env_permit_expiry)
 
             existing = rec.activity_ids.filtered(
-                lambda a: a.summary and 'Env. Permit' in a.summary
+                lambda a: a.summary and a.summary == summary
             )
-            if not existing and todo_type:
-                rec.activity_schedule(
-                    activity_type_id=todo_type.id,
-                    date_deadline=rec.aw_env_permit_expiry,
-                    summary=summary,
-                    note=Markup(
-                        '<p>Environmental Permit for import <b>%s</b> (%s) requires attention. '
-                        'Expiry date: <b>%s</b>.</p>'
-                    ) % (escape(rec.aw_import_ref or rec.name), escape(rec.partner_id.name), rec.aw_env_permit_expiry),
-                    user_id=rec.user_id.id or self.env.user.id,
-                )
+            if not existing:
+                if todo_type:
+                    rec.activity_schedule(
+                        activity_type_id=todo_type.id,
+                        date_deadline=rec.aw_env_permit_expiry,
+                        summary=summary,
+                        note=Markup(
+                            '<p>Environmental Permit for import <b>%s</b> (%s) requires attention. '
+                            'Expiry date: <b>%s</b>.</p>'
+                        ) % (escape(rec.aw_import_ref or rec.name), escape(rec.partner_id.name), rec.aw_env_permit_expiry),
+                        user_id=rec.user_id.id or self.env.user.id,
+                    )
 
-            rec.message_post(
-                body=Markup(
-                    '<b>ENVIRONMENTAL PERMIT %s:</b> Expiry date <b>%s</b> for %s (%s).'
-                ) % (
-                    escape(status_label),
-                    rec.aw_env_permit_expiry,
-                    escape(rec.aw_import_ref or rec.name),
-                    escape(rec.partner_id.name),
+                rec.message_post(
+                    body=Markup(
+                        '<b>ENVIRONMENTAL PERMIT %s:</b> Expiry date <b>%s</b> for %s (%s).'
+                    ) % (
+                        escape(status_label),
+                        rec.aw_env_permit_expiry,
+                        escape(rec.aw_import_ref or rec.name),
+                        escape(rec.partner_id.name),
+                    )
                 )
-            )
         return True
 
     @api.model
@@ -192,6 +193,7 @@ class PurchaseOrderLine(models.Model):
                 continue
             seller = line.product_id.seller_ids.filtered(
                 lambda s: s.partner_id == line.order_id.partner_id
+                and (not s.company_id or s.company_id == line.company_id)
             )[:1]
             if seller:
                 line.aw_supplier_code = seller.product_code or False

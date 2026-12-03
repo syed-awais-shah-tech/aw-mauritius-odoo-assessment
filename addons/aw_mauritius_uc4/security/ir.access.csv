@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_aw_import_forecast_purchase_user,aw.import.forecast purchase user,aw.import.forecast,purchase.group_purchase_user,crud,
+access_aw_import_forecast_purchase_manager,aw.import.forecast purchase manager,aw.import.forecast,purchase.group_purchase_manager,crud,
+aw_import_forecast_comp_rule,aw.import.forecast multi-company,aw.import.forecast,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

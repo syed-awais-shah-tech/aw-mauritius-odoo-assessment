@@ -21,6 +21,7 @@
                 <field name="incoming_qty"/>
                 <field name="gross_requirement"/>
                 <field name="recommended_reorder_qty" decoration-bf="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
         </field>
     </record>
@@ -45,6 +46,7 @@
                             <field name="default_code"/>
                             <field name="categ_id"/>
                             <field name="supplier_id"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                             <field name="qty_available"/>
                             <field name="incoming_qty"/>
                             <field name="next_vessel_eta"/>
