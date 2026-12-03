@@ -9,6 +9,7 @@ backups/
 # Python and system clutter
 __pycache__/
 *.pyc
+*.pyo
 .DS_Store
 
 # Playwright MCP temporary snapshots
