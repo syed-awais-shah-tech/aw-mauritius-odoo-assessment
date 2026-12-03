@@ -17,19 +17,19 @@ class TestUC2Workflow(TransactionCase):
             'name': 'Test Rep',
             'login': 'test_uc2_rep',
             'email': 'test_rep@awmauritius.com',
-            'groups_id': [(6, 0, [grp_rep.id, grp_stock.id])],
+            'group_ids': [(6, 0, [grp_rep.id, grp_stock.id])],
         })
         cls.peer = cls.env['res.users'].create({
             'name': 'Test Peer',
             'login': 'test_uc2_peer',
             'email': 'test_peer@awmauritius.com',
-            'groups_id': [(6, 0, [grp_peer.id, grp_stock.id])],
+            'group_ids': [(6, 0, [grp_peer.id, grp_stock.id])],
         })
         cls.bdm = cls.env['res.users'].create({
             'name': 'Test BDM',
             'login': 'test_uc2_bdm',
             'email': 'test_bdm@awmauritius.com',
-            'groups_id': [(6, 0, [grp_bdm.id, grp_stock.id])],
+            'group_ids': [(6, 0, [grp_bdm.id, grp_stock.id])],
         })
 
         cls.product = cls.env['product.product'].create({
@@ -66,12 +66,20 @@ class TestUC2Workflow(TransactionCase):
         with self.assertRaises(UserError):
             so.with_user(self.rep).action_confirm()
 
-        # Peer validates & confirms
+        # Peer validates & confirms, then valid order completes outgoing delivery
         so.with_user(self.peer).action_confirm()
         self.assertEqual(so.state, 'sale')
         self.assertEqual(so.peer_reviewed_by, self.peer)
         self.assertTrue(so.peer_reviewed_at)
         self.assertTrue(so.picking_ids)
+
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        self.env['stock.quant']._update_available_quantity(self.product, warehouse.lot_stock_id, 20.0)
+        picking = so.picking_ids[:1]
+        picking.action_assign()
+        self.assertFalse(picking.aw_credit_hold)
+        picking.button_validate()
+        self.assertEqual(picking.state, 'done')
 
     def test_02_low_margin_auto_hold_bdm_approve_and_bypass_blocked(self):
         """TEST 2 & 3: <16% auto-holds, line edit after BDM approval re-holds, BDM approves -> peer confirms."""
@@ -101,6 +109,7 @@ class TestUC2Workflow(TransactionCase):
         self.assertEqual(so.state, 'peer_review')
         self.assertTrue(so.margin_approved)
         self.assertEqual(so.margin_approved_by, self.bdm)
+        self.assertTrue(so.margin_approved_at)
 
         # Bypass attempt: lowering price resets margin_approved and re-enters margin_hold
         so.with_user(self.rep).write({'order_line': [(1, so.order_line.id, {'price_unit': 520.0})]})
@@ -171,3 +180,68 @@ class TestUC2Workflow(TransactionCase):
         self.assertTrue(picking.aw_credit_hold)
         with self.assertRaisesRegex(UserError, 'Account Delivery Hold'):
             picking.button_validate()
+
+        # After BDM/MD overrides credit hold, delivery validation succeeds
+        so_deliv.with_user(self.bdm).action_approve_credit_override()
+        self.assertFalse(picking.aw_credit_hold)
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        self.env['stock.quant']._update_available_quantity(self.product, warehouse.lot_stock_id, 20.0)
+        picking.action_assign()
+        picking.button_validate()
+        self.assertEqual(picking.state, 'done')
+
+    def test_05_rpc_bypass_and_line_recompute_odoo20(self):
+        """Direct RPC state/approval tampering is blocked and Odoo 20 UoM/margin edits trigger re-evaluation."""
+        # Cannot create directly in sale/peer_review or with margin_approved=True
+        with self.assertRaises(UserError):
+            self.env['sale.order'].with_user(self.rep).create({
+                'partner_id': self.customer.id,
+                'state': 'sale',
+            })
+        with self.assertRaises(UserError):
+            self.env['sale.order'].with_user(self.rep).create({
+                'partner_id': self.customer.id,
+                'margin_approved': True,
+            })
+
+        so = self.env['sale.order'].with_user(self.rep).create({
+            'partner_id': self.customer.id,
+            'order_line': [(0, 0, {
+                'product_id': self.product.id,
+                'product_uom_qty': 2,
+                'price_unit': 550.0,
+            })],
+        })
+        self.assertEqual(so.state, 'margin_hold')
+
+        # Cannot spoof approval fields or force state transitions via write()
+        with self.assertRaises(UserError):
+            so.with_user(self.rep).write({'margin_approved': True})
+        with self.assertRaises(UserError):
+            so.with_user(self.rep).write({'credit_override_approved': True})
+        with self.assertRaises(UserError):
+            so.with_user(self.rep).write({'state': 'sale'})
+        with self.assertRaises(UserError):
+            so.with_user(self.rep).write({'state': 'sent'})
+        with self.assertRaises(UserError):
+            so.with_user(self.rep).action_quotation_send()
+
+        # Spoofing line margin via write() recomputes true low margin and stays on hold
+        so.order_line.with_user(self.rep).write({'margin': 9999.0, 'margin_percent': 0.80})
+        self.assertEqual(so.state, 'margin_hold')
+        self.assertLess(so.margin_percent, 0.16)
+
+        # Updating tax_ids or product_uom_id on an approved line resets BDM approval;
+        # when list_price keeps margin < 16%, order re-enters margin_hold.
+        so.with_user(self.bdm).action_approve_margin_bdm()
+        self.assertTrue(so.margin_approved)
+        so.order_line.with_user(self.rep).write({'tax_ids': [(5, 0, 0)]})
+        self.assertFalse(so.margin_approved)
+        self.assertEqual(so.state, 'margin_hold')
+
+        # Updating product_uom_id on an approved line also resets BDM approval
+        so.with_user(self.bdm).action_approve_margin_bdm()
+        self.assertTrue(so.margin_approved)
+        uom_unit = self.env.ref('uom.product_uom_unit')
+        so.order_line.with_user(self.rep).write({'product_uom_id': uom_unit.id})
+        self.assertFalse(so.margin_approved)
