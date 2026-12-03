@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
@@ -32,15 +32,14 @@ class StockPicking(models.Model):
 
             order = picking.sale_id
             partner = order.partner_id.commercial_partner_id.sudo()
-            partner.invalidate_recordset(['credit', 'credit_to_invoice'])
-            exposure = partner.credit + partner.credit_to_invoice
+            exposure = order._aw_get_partner_credit_exposure()
             if (
                 partner.credit_limit > 0
                 and float_compare(exposure, partner.credit_limit, precision_digits=2) > 0
                 and not order.credit_override_approved
             ):
                 picking.aw_credit_hold = True
-                picking.aw_credit_hold_reason = _(
+                picking.aw_credit_hold_reason = self.env._(
                     "Customer '%s' exposure (%.2f) exceeds credit limit (%.2f) without BDM/MD override."
                 ) % (partner.name, exposure, partner.credit_limit)
             else:
@@ -50,5 +49,5 @@ class StockPicking(models.Model):
     def button_validate(self):
         for picking in self:
             if picking.aw_credit_hold:
-                raise UserError(_("Account Delivery Hold: %s") % picking.aw_credit_hold_reason)
+                raise UserError(self.env._("Account Delivery Hold: %s") % picking.aw_credit_hold_reason)
         return super().button_validate()

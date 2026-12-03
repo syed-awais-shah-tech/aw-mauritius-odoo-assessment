@@ -50,7 +50,7 @@
                 <attribute name="readonly">state in ('peer_review', 'sale', 'cancel') or locked</attribute>
             </xpath>
 
-            <xpath expr="//field[@name='order_line']/list/field[@name='purchase_price']" position="attributes">
+            <xpath expr="//field[@name='order_line']/list//field[@name='purchase_price']" position="attributes">
                 <attribute name="readonly">1</attribute>
             </xpath>
 
