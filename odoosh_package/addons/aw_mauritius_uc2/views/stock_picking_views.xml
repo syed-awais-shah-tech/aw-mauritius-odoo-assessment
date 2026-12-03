@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_aw_uc2_credit" model="ir.ui.view">
+        <field name="name">stock.picking.form.aw.uc2.credit</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger"
+                     role="alert"
+                     invisible="not aw_credit_hold">
+                    <strong>ACCOUNT DELIVERY HOLD:</strong>
+                    <field name="aw_credit_hold_reason" readonly="1" class="oe_inline"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="aw_credit_hold" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

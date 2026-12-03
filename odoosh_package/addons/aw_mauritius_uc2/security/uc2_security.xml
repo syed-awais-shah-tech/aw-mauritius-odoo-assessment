@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_aw_uc2" model="ir.module.category">
+        <field name="name">AW Mauritius Governance</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="res_groups_privilege_aw_uc2" model="res.groups.privilege">
+        <field name="name">AW Mauritius Governance</field>
+        <field name="sequence">50</field>
+        <field name="category_id" ref="module_category_aw_uc2"/>
+    </record>
+
+    <record id="group_aw_uc2_peer_reviewer" model="res.groups">
+        <field name="name">UC2 Independent Peer Reviewer</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_aw_uc2"/>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+    </record>
+
+    <record id="group_aw_uc2_bdm_approver" model="res.groups">
+        <field name="name">UC2 BDM / MD Margin &amp; Credit Approver</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_aw_uc2"/>
+        <field name="implied_ids" eval="[(4, ref('group_aw_uc2_peer_reviewer'))]"/>
+    </record>
+</odoo>

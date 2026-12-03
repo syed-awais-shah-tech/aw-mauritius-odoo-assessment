@@ -1,0 +1,7 @@
+# Odoo.sh Python Dependencies — AW Mauritius (Odoo 20.0)
+#
+# Both custom modules (aw_mauritius_uc2 and aw_mauritius_uc4) rely exclusively
+# on Python standard library modules (datetime) and libraries already bundled
+# by Odoo 20.0 Community Edition (markupsafe, lxml, etc.).
+#
+# No additional external PyPI packages are required at this time.

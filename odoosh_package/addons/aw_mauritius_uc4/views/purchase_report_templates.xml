@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_purchaseorder_document_aw_uc4" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//div[@id='informations']" position="after">
+            <div t-if="o.aw_import_ref or o.aw_bl_number or o.aw_container_no or o.aw_vessel_name"
+                 class="row mb-3 p-2 border rounded bg-light"
+                 style="font-size: 0.9em;">
+                <div t-if="o.aw_import_ref" class="col-2">
+                    <strong>Import Ref:</strong>
+                    <div t-field="o.aw_import_ref"/>
+                </div>
+                <div t-if="o.aw_vessel_name" class="col-3">
+                    <strong>Vessel / Voyage:</strong>
+                    <div t-field="o.aw_vessel_name"/>
+                </div>
+                <div t-if="o.aw_bl_number" class="col-2">
+                    <strong>B/L No.:</strong>
+                    <div t-field="o.aw_bl_number"/>
+                </div>
+                <div t-if="o.aw_container_no" class="col-3">
+                    <strong>Container / Seal:</strong>
+                    <div>
+                        <span t-field="o.aw_container_no"/>
+                        <t t-if="o.aw_seal_number"> / <span t-field="o.aw_seal_number"/></t>
+                    </div>
+                </div>
+                <div t-if="o.aw_port_eta or o.aw_store_ets" class="col-2">
+                    <strong>ETA / ETS:</strong>
+                    <div>
+                        <span t-if="o.aw_port_eta" t-field="o.aw_port_eta"/>
+                        <t t-if="o.aw_store_ets"> / <span t-field="o.aw_store_ets"/></t>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+
+        <xpath expr="//th[@name='th_description']" position="before">
+            <th name="th_supplier_ref" class="text-start"><strong>Supplier Ref</strong></th>
+        </xpath>
+
+        <xpath expr="//td[@id='product']" position="before">
+            <td name="td_supplier_ref" class="text-start">
+                <span t-out="line.aw_supplier_code or '-'"/>
+            </td>
+        </xpath>
+
+        <xpath expr="//td[@id='product']" position="replace">
+            <td id="product" class="text-start">
+                <span t-out="line.aw_supplier_product_name or line.label or line.name"/>
+            </td>
+        </xpath>
+
+        <xpath expr="//td[@id='section']" position="attributes">
+            <attribute name="colspan">6</attribute>
+        </xpath>
+    </template>
+</odoo>
